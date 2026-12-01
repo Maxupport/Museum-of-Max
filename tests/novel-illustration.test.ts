@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import sharp from 'sharp';
 import { NextRequest } from 'next/server';
 import { chapterIllustrationUrl } from '@/lib/novel-illustration';
 import { isPrivateBlobUrl } from '@/lib/novel-private-store';
 
 const mocks = vi.hoisted(() => ({ chapter: vi.fn(), setting: vi.fn(), get: vi.fn() }));
-vi.mock('@/lib/prisma', () => ({ prisma: { writingsItem: { findMany: async () => { const row = await mocks.chapter(); return row && !row.isHidden ? [{ id: "chapter-1", ...row }] : []; } }, siteSetting: { findUnique: mocks.setting } } }));
+vi.mock('@/lib/prisma', () => ({ prisma: { writingsItem: { findMany: async () => { const row = await mocks.chapter(); return row && !row.isHidden ? [{ id: "chapter-1", ...row }] : []; } }, siteSetting: { findMany: async () => { const row = await mocks.setting(); return row ? [{ key: "novel-illustration:v1:chapter-1", ...row }] : []; } } } }));
 vi.mock('@vercel/blob', () => ({ get: mocks.get }));
 import { GET } from '@/app/api/novel-illustrations/[chapterId]/route';
 
@@ -13,12 +14,13 @@ const pathname = `novel-illustrations/chapter-1/${'a'.repeat(64)}.png`;
 async function request(id = 'chapter-1') {
   return GET(new NextRequest('https://museum.test/api/novel-illustrations/' + encodeURIComponent(id)), { params: Promise.resolve({ chapterId: id }) });
 }
-beforeEach(() => {
+beforeEach(async () => {
   vi.clearAllMocks(); vi.stubEnv('NOVEL_PRIVATE_BLOB_READ_WRITE_TOKEN', 'private-test-only');
   mocks.chapter.mockResolvedValue({ isHidden: false, category: '小說', content });
   mocks.setting.mockResolvedValue({ value: JSON.stringify({ pathname }) });
+  const source = await sharp({ create: { width: 32, height: 48, channels: 3, background: '#b89472' } }).png().toBuffer();
   mocks.get.mockImplementation(async () => ({ statusCode: 200,
-    stream: new ReadableStream({ start(controller) { controller.enqueue(new Uint8Array([1, 2, 3])); controller.close(); } }),
+    stream: new ReadableStream({ start(controller) { controller.enqueue(new Uint8Array(source)); controller.close(); } }),
     blob: { url: `https://test.private.blob.vercel-storage.com/${pathname}`, contentType: 'image/png' } }));
 });
 afterEach(() => vi.unstubAllEnvs());
@@ -38,11 +40,12 @@ describe('protected chapter illustration', () => {
   });
   it('streams a published image without revealing the private blob URL or caching it', async () => {
     const response = await request();
-    expect(response.status).toBe(200); expect(response.headers.get('content-type')).toBe('image/png');
+    expect(response.status).toBe(200); expect(response.headers.get('content-type')).toBe('image/webp');
     expect(response.headers.get('cache-control')).toBe('private, no-store');
     expect(response.headers.get('location')).toBeNull(); expect(response.headers.get('x-content-type-options')).toBe('nosniff');
     expect(mocks.get).toHaveBeenCalledWith(pathname, expect.objectContaining({ access: 'private', useCache: false }));
-    expect((await response.arrayBuffer()).byteLength).toBe(3);
+    const image = Buffer.from(await response.arrayBuffer());
+    expect((await sharp(image).metadata()).format).toBe('webp');
   });
   it.each(['hidden', 'missing', 'not-novel', 'no-opt-in'])('does not even fetch storage for %s chapters', async (kind) => {
     mocks.chapter.mockResolvedValue(kind === 'missing' ? null : {
