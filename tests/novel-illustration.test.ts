@@ -4,7 +4,7 @@ import { chapterIllustrationUrl } from '@/lib/novel-illustration';
 import { isPrivateBlobUrl } from '@/lib/novel-private-store';
 
 const mocks = vi.hoisted(() => ({ chapter: vi.fn(), setting: vi.fn(), get: vi.fn() }));
-vi.mock('@/lib/prisma', () => ({ prisma: { writingsItem: { findUnique: mocks.chapter }, siteSetting: { findUnique: mocks.setting } } }));
+vi.mock('@/lib/prisma', () => ({ prisma: { writingsItem: { findMany: async () => { const row = await mocks.chapter(); return row && !row.isHidden ? [{ id: "chapter-1", ...row }] : []; } }, siteSetting: { findUnique: mocks.setting } } }));
 vi.mock('@vercel/blob', () => ({ get: mocks.get }));
 import { GET } from '@/app/api/novel-illustrations/[chapterId]/route';
 

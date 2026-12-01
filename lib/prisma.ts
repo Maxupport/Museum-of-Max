@@ -10,7 +10,7 @@ function createPrismaClient() {
     process.env.POSTGRES_URL ||
     process.env.POSTGRES_URL_NON_POOLING ||
     'postgresql://postgres:postgres@localhost:5432/postgres';
-  const adapter = new PrismaPg({ connectionString });
+  const adapter = new PrismaPg({ connectionString, max: 2, min: 0, idleTimeoutMillis: 10000, connectionTimeoutMillis: 10000 });
   return new PrismaClient({ adapter });
 }
 

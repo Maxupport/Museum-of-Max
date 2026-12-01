@@ -1,3 +1,4 @@
+import { invalidatePublicContent } from '@/lib/public-content-cache';
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { validateAdminRequest } from '@/lib/auth';
@@ -30,6 +31,7 @@ export async function PUT(
       },
     });
 
+    invalidatePublicContent();
     return NextResponse.json({ ok: true, data: updated });
   } catch (error) {
     console.error('Update venture item error:', error);
@@ -51,6 +53,7 @@ export async function DELETE(
     await prisma.ventureItem.delete({
       where: { id },
     });
+    invalidatePublicContent();
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error('Delete venture item error:', error);

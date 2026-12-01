@@ -1,3 +1,4 @@
+import { databaseAnalyticsEnabled } from '@/lib/database-budget';
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { verifyCrawlerRequest } from '@/lib/crawler-auth';
@@ -28,6 +29,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ ok: false, error: '缺少必要欄位' }, { status: 400 });
     }
 
+    if (!databaseAnalyticsEnabled()) return NextResponse.json({ ok: true, ignored: true, reason: 'database-analytics-disabled' });
     await prisma.aiCrawlerLog.create({
       data: {
         botFamily,

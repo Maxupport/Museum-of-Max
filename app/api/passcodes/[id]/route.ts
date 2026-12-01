@@ -1,3 +1,4 @@
+import { invalidateVisitorPasscodes } from '@/lib/visitor-passcode-cache';
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { validateAdminRequest, parsePermissions, stringifyPermissions } from '@/lib/auth';
@@ -15,6 +16,7 @@ export async function DELETE(
     await prisma.passcode.delete({
       where: { id },
     });
+    invalidateVisitorPasscodes();
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error('Delete Passcode Error:', error);
@@ -45,6 +47,7 @@ export async function PUT(
       },
     });
 
+    invalidateVisitorPasscodes();
     return NextResponse.json({
       ok: true,
       data: {

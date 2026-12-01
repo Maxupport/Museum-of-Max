@@ -254,6 +254,7 @@ export default function ExhibitDetail({ params }: { params: Promise<{ exhibitId:
 
   // 獨立紀錄所有展區頁面與子分類切換的瀏覽流量 (創作者或排除標記不計入統計)
   useEffect(() => {
+    if (process.env.NEXT_PUBLIC_DATABASE_ANALYTICS_ENABLED !== 'true') return;
     if (typeof document !== 'undefined') {
       const isCuratorOrExcluded =
         document.cookie.includes('is_curator=true') ||

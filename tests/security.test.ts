@@ -48,6 +48,8 @@ beforeEach(() => {
   vi.stubEnv('ADMIN_PASSWORD', 'test-only-password');
   vi.stubEnv('ADMIN_SESSION_SECRET', 'test-only-session-secret');
   mocks.cookieValues.clear();
+  mocks.prisma.writingsItem.findMany.mockResolvedValue([]);
+  mocks.prisma.novel.findMany.mockResolvedValue([]);
   mocks.prisma.subscriber.findUnique.mockResolvedValue(null);
   mocks.prisma.$transaction.mockImplementation(async (operation) => operation(mocks.prisma));
 });
@@ -137,7 +139,7 @@ describe('article visibility', () => {
       const response = await GET(request('/api/writings?includeHidden=true&exhibitId=sound', 'GET', undefined, cookie));
       expect(response.status).toBe(200);
       expect(mocks.prisma.writingsItem.findMany).toHaveBeenLastCalledWith(expect.objectContaining({
-        where: { exhibitId: 'sound', isHidden: false },
+        where: { isHidden: false },
       }));
     }
   });
@@ -152,10 +154,10 @@ describe('article visibility', () => {
 
   it('hides single articles from anonymous readers but permits signed admin previews', async () => {
     const { GET } = await import('@/app/api/writings/[id]/route');
-    mocks.prisma.writingsItem.findFirst.mockResolvedValueOnce(null).mockResolvedValueOnce({ id: 'hidden-1', isHidden: true });
+    mocks.prisma.writingsItem.findFirst.mockClear().mockResolvedValue({ id: 'hidden-1', isHidden: true });
     const params = { params: Promise.resolve({ id: 'hidden-1' }) };
     expect((await GET(request('/api/writings/hidden-1'), params)).status).toBe(404);
-    expect(mocks.prisma.writingsItem.findFirst).toHaveBeenLastCalledWith({ where: { id: 'hidden-1', isHidden: false } });
+    expect(mocks.prisma.writingsItem.findFirst).not.toHaveBeenCalled();
     expect((await GET(request('/api/writings/hidden-1', 'GET', undefined, `admin_token=${generateAdminToken()}`), params)).status).toBe(200);
     expect(mocks.prisma.writingsItem.findFirst).toHaveBeenLastCalledWith({ where: { id: 'hidden-1' } });
   });
@@ -164,14 +166,10 @@ describe('article visibility', () => {
     const { getPageArticle } = await import('@/lib/articles');
     mocks.prisma.writingsItem.findFirst.mockResolvedValue(null);
     await getPageArticle('sound', 'hidden-1');
-    expect(mocks.prisma.writingsItem.findFirst).toHaveBeenLastCalledWith({
-      where: { id: 'hidden-1', exhibitId: 'sound', isHidden: false },
-    });
+    expect(mocks.prisma.writingsItem.findMany).toHaveBeenLastCalledWith(expect.objectContaining({ where: { isHidden: false } }));
     mocks.cookieValues.set('is_curator', 'true');
     await getPageArticle('sound', 'hidden-1');
-    expect(mocks.prisma.writingsItem.findFirst).toHaveBeenLastCalledWith({
-      where: { id: 'hidden-1', exhibitId: 'sound', isHidden: false },
-    });
+    expect(mocks.prisma.writingsItem.findMany).toHaveBeenLastCalledWith(expect.objectContaining({ where: { isHidden: false } }));
     mocks.cookieValues.set('admin_token', generateAdminToken());
     await getPageArticle('sound', 'hidden-1');
     expect(mocks.prisma.writingsItem.findFirst).toHaveBeenLastCalledWith({ where: { id: 'hidden-1', exhibitId: 'sound' } });
@@ -190,10 +188,10 @@ describe('article visibility', () => {
   it('renders published article data while escaping HTML in structured metadata', async () => {
     const { default: Page, generateMetadata } = await import('@/app/museum/[exhibitId]/[articleId]/page');
     const title = '</script><script>alert(1)</script>';
-    mocks.prisma.writingsItem.findFirst.mockResolvedValue({
+    mocks.prisma.writingsItem.findMany.mockResolvedValue([{
       id: 'public-1', exhibitId: 'sound', title, content: '公開內容', category: '心得',
       createdAt: new Date('2026-10-20'), updatedAt: new Date('2026-10-20'),
-    });
+    }]);
     const props = { params: Promise.resolve({ exhibitId: 'sound', articleId: 'public-1' }) };
     const element = await Page(props);
     const jsonLd = element.props.children[0].props.dangerouslySetInnerHTML.__html;
@@ -204,15 +202,15 @@ describe('article visibility', () => {
 
   it('keeps published articles and novel chapters publicly readable', async () => {
     const article = await import('@/app/api/writings/[id]/route');
-    mocks.prisma.writingsItem.findFirst.mockResolvedValue({ id: 'public-1', content: '公開文章' });
+    mocks.prisma.writingsItem.findMany.mockResolvedValue([{ id: 'public-1', content: '公開文章' }]);
     expect((await (await article.GET(request('/api/writings/public-1'), { params: Promise.resolve({ id: 'public-1' }) })).json()).data.content).toBe('公開文章');
     const novel = await import('@/app/api/novels/[id]/route');
-    mocks.prisma.novel.findUnique.mockResolvedValue({ id: 'novel-1', title: '小說' });
-    mocks.prisma.writingsItem.findMany.mockResolvedValue([{ id: 'chapter-1', content: '公開章節' }]);
+    mocks.prisma.novel.findMany.mockResolvedValue([{ id: 'novel-1', title: '小說' }]);
+    mocks.prisma.writingsItem.findMany.mockResolvedValue([{ id: 'chapter-1', category: '小說', topic: '小說', content: '公開章節' }]);
     const response = await novel.GET(request('/api/novels/novel-1'), { params: Promise.resolve({ id: 'novel-1' }) });
     expect((await response.json()).data.chapters[0].content).toBe('公開章節');
     expect(mocks.prisma.writingsItem.findMany).toHaveBeenLastCalledWith({
-      where: { category: '小說', topic: '小說', isHidden: false }, orderBy: { order: 'asc' },
+      where: { isHidden: false }, orderBy: [{ isPinned: 'desc' }, { order: 'asc' }, { createdAt: 'desc' }],
     });
   });
 });

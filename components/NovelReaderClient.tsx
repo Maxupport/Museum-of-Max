@@ -120,6 +120,7 @@ export default function NovelReaderClient({
 
   // 頁面瀏覽紀錄 (創作者或排除標記不計入統計)
   useEffect(() => {
+    if (process.env.NEXT_PUBLIC_DATABASE_ANALYTICS_ENABLED !== 'true') return;
     if (typeof document !== 'undefined') {
       const isCurator =
         document.cookie.includes('is_curator=true') ||

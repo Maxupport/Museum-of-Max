@@ -645,6 +645,7 @@ export default function AdminDashboardPage() {
   // Writings / Universal Articles state
   const [writingsItems, setWritingsItems] = useState<WritingsItemData[]>([]);
   const [publicationTimingAvailable, setPublicationTimingAvailable] = useState(false);
+  const [articleReadError, setArticleReadError] = useState('');
   const [wExhibitId, setWExhibitId] = useState('finance_insurance');
   const [wCategory, setWCategory] = useState('投資');
   const [wTitle, setWTitle] = useState('');
@@ -756,14 +757,17 @@ export default function AdminDashboardPage() {
 
   const fetchWritingsItems = useCallback(async () => {
     try {
-      const res = await fetch('/api/writings?includeHidden=true');
+      const res = await fetch('/api/writings?includeHidden=true', { cache: 'no-store' });
       const data = await res.json();
+      if (!res.ok || !data.ok) throw new Error('ARTICLE_READ_UNAVAILABLE');
       if (data.ok) {
+        setArticleReadError('');
         setWritingsItems(data.data.map((item: WritingsItemData) => item.category === 'FB文章備份' ? { ...item, category: '社群隨筆' } : item));
         setPublicationTimingAvailable(data.publicationTimingAvailable === true);
       }
     } catch (e) {
       setPublicationTimingAvailable(false);
+      setArticleReadError('暫時無法讀取文章資料，這不代表文章已刪除。請稍後重整；若持續發生，請檢查資料庫服務與額度。');
       console.error(e);
     }
   }, []);
@@ -1417,6 +1421,7 @@ export default function AdminDashboardPage() {
 
   return (
     <div style={{ padding: '3rem 2rem', maxWidth: '1200px', margin: '0 auto', minHeight: '100vh' }}>
+      {articleReadError && <p role="alert" style={{ color: '#fbbf24', padding: '1rem', border: '1px solid #854d0e' }}>{articleReadError}</p>}
       {/* Header */}
       <header style={{
         display: 'flex',

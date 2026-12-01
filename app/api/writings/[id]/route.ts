@@ -1,3 +1,4 @@
+import { invalidatePublicContent } from '@/lib/public-content-cache';
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { validateAdminRequest } from '@/lib/auth';
@@ -71,6 +72,7 @@ export async function PUT(
     }, { timeout: 25000 });
 
     if (updated.category === '小說' && !updated.isHidden && body.notifySubscribers !== false) kickNewsletterQueue();
+    invalidatePublicContent();
     return NextResponse.json({ ok: true, data: updated });
   } catch (error) {
     console.error('Update Writing Error:', error);
@@ -92,6 +94,7 @@ export async function DELETE(
     await prisma.writingsItem.delete({
       where: { id },
     });
+    invalidatePublicContent();
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error('Delete Writing Error:', error);

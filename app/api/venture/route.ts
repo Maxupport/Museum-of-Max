@@ -1,3 +1,5 @@
+import { publicVenture } from '@/lib/public-content-cache';
+import { invalidatePublicContent } from '@/lib/public-content-cache';
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { validateAdminRequest } from '@/lib/auth';
@@ -17,13 +19,13 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    const items = await prisma.ventureItem.findMany({
+    const items = validateAdminRequest(request) ? await prisma.ventureItem.findMany({
       where: whereCondition,
       orderBy: [
         { createdAt: 'desc' },
         { order: 'asc' },
       ],
-    });
+    }) : (await publicVenture()).filter(item => (!whereCondition?.category || (typeof whereCondition.category === 'string' ? item.category === whereCondition.category : whereCondition.category.in.includes(item.category))));
     return NextResponse.json({ ok: true, data: items });
   } catch (error) {
     console.error('Fetch venture items error:', error);
@@ -57,6 +59,7 @@ export async function POST(request: NextRequest) {
       },
     });
 
+    invalidatePublicContent();
     return NextResponse.json({ ok: true, data: newItem });
   } catch (error) {
     console.error('Create venture item error:', error);

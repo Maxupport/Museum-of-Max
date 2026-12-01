@@ -1,3 +1,4 @@
+import { invalidateVisitorPasscodes } from '@/lib/visitor-passcode-cache';
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { validateAdminRequest, parsePermissions, stringifyPermissions } from '@/lib/auth';
@@ -67,6 +68,7 @@ export async function POST(request: NextRequest) {
       },
     });
 
+    invalidateVisitorPasscodes();
     return NextResponse.json({
       ok: true,
       data: {

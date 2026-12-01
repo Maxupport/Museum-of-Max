@@ -1,6 +1,6 @@
+import { publicArticles, publicIllustrationMapping } from '@/lib/public-content-cache';
 import { NextRequest, NextResponse } from 'next/server';
 import { get } from '@vercel/blob';
-import { prisma } from '@/lib/prisma';
 import { chapterIllustrationUrl } from '@/lib/novel-illustration';
 import { novelPrivateStoreConfig, isPrivateBlobUrl } from '@/lib/novel-private-store';
 import { validateAdminRequest } from '@/lib/auth';
@@ -16,14 +16,12 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
   const { chapterId } = await params;
   if (!/^[\w-]{1,128}$/.test(chapterId)) return unavailable();
   try {
-    const chapter = await prisma.writingsItem.findUnique({ where: { id: chapterId },
-      select: { isHidden: true, category: true, content: true } });
+    const chapter = (await publicArticles()).find(item => item.id === chapterId);
     // No admin exception, redirect or CDN cache: unpublished images must stay unavailable.
     if (!chapter || chapter.isHidden || chapter.category !== '小說' || !chapterIllustrationUrl(chapterId, chapter.content)) return unavailable();
     const store = novelPrivateStoreConfig();
     if (!store) return unavailable();
-    const row = await prisma.siteSetting.findUnique({ where: { key: `novel-illustration:v1:${chapterId}` } });
-    const image = row ? JSON.parse(row.value) as { pathname?: string } : null;
+    const image = await publicIllustrationMapping(chapterId);
     // Only fixed paths in the dedicated store, never URLs or user-controlled fetch targets.
     if (!image?.pathname || !new RegExp(`^novel-illustrations/${chapterId}/[a-f0-9]{64}\\.(png|jpg|webp)$`).test(image.pathname)) return unavailable();
     const result = await get(image.pathname, { access: 'private', ...store, useCache: false,

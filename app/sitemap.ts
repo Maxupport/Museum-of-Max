@@ -1,6 +1,6 @@
 import { MetadataRoute } from 'next';
 import { ALL_EXHIBIT_KEYS } from '@/lib/constants';
-import { prisma } from '@/lib/prisma';
+import { publicNovels, publicArticles } from '@/lib/public-content-cache';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = 'https://maxupport.com';
@@ -39,14 +39,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // 3. 資料庫中所有公開文章 (供 AI 爬蟲與搜尋引擎深度索引)
   let articleUrls: MetadataRoute.Sitemap = [];
   try {
-    const articles = await prisma.writingsItem.findMany({
-      where: { isHidden: false },
-      select: {
-        id: true,
-        exhibitId: true,
-        updatedAt: true,
-      },
-    });
+    const articles = await publicArticles();
 
     articleUrls = articles.map((art) => ({
       url: `${baseUrl}/museum/${art.exhibitId}/${art.id}`,
@@ -61,12 +54,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // 4. 資料庫中所有小說連載頁面
   let novelUrls: MetadataRoute.Sitemap = [];
   try {
-    const novels = await prisma.novel.findMany({
-      select: {
-        id: true,
-        updatedAt: true,
-      },
-    });
+    const novels = await publicNovels();
 
     novelUrls = novels.map((nov) => ({
       url: `${baseUrl}/museum/creation_lab/novel/${nov.id}`,

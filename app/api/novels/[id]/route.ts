@@ -1,3 +1,5 @@
+import { publicNovel } from '@/lib/public-content-cache';
+import { invalidatePublicContent } from '@/lib/public-content-cache';
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { validateAdminRequest } from '@/lib/auth';
@@ -15,25 +17,9 @@ export async function GET(
     const { id } = await params;
     const decodedId = decodeURIComponent(id);
 
-    // 先嘗試以 id 查詢，再以 title 查詢
-    let novel = await prisma.novel.findUnique({ where: { id: decodedId } });
-    if (!novel) {
-      novel = await prisma.novel.findUnique({ where: { title: decodedId } });
-    }
-
-    if (!novel) {
-      return NextResponse.json({ ok: false, error: '找不到此小說' }, { status: 404 });
-    }
-
-    // 取得此小說的所有章節 (WritingsItem with category="小說" and topic=novel.title)
-    const chapters = await prisma.writingsItem.findMany({
-      where: {
-        category: '小說',
-        topic: novel.title,
-        isHidden: false,
-      },
-      orderBy: { order: 'asc' },
-    });
+    const novel = await publicNovel(decodedId);
+    if (!novel) return NextResponse.json({ ok: false, error: '找不到此小說' }, { status: 404 });
+    const chapters = novel.chapters;
 
     return NextResponse.json({
       ok: true,
@@ -80,6 +66,7 @@ export async function PUT(
       data: updateData,
     });
 
+    invalidatePublicContent();
     return NextResponse.json({ ok: true, data: novel });
   } catch (err) {
     console.error('[PUT /api/novels/[id]] Error:', err);
@@ -103,6 +90,7 @@ export async function DELETE(
   try {
     const { id } = await params;
     await prisma.novel.delete({ where: { id } });
+    invalidatePublicContent();
     return NextResponse.json({ ok: true, message: '小說已刪除' });
   } catch (err) {
     console.error('[DELETE /api/novels/[id]] Error:', err);

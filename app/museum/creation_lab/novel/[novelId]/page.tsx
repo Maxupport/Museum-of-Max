@@ -1,5 +1,5 @@
 import { Metadata } from 'next';
-import { prisma } from '@/lib/prisma';
+import { publicNovel } from '@/lib/public-content-cache';
 import NovelReaderClient, { NovelWithChapters } from '@/components/NovelReaderClient';
 
 interface PageProps {
@@ -11,14 +11,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const decodedId = decodeURIComponent(novelId);
 
   try {
-    const novel = await prisma.novel.findFirst({
-      where: {
-        OR: [
-          { id: decodedId },
-          { title: decodedId },
-        ],
-      },
-    });
+    const novel = await publicNovel(decodedId);
 
     if (novel) {
       const url = `https://maxupport.com/museum/creation_lab/novel/${novelId}`;
@@ -58,24 +51,9 @@ export default async function NovelReaderPage({ params }: PageProps) {
 
   let serializedNovel: NovelWithChapters | null = null;
   try {
-    const novel = await prisma.novel.findFirst({
-      where: {
-        OR: [
-          { id: decodedId },
-          { title: decodedId },
-        ],
-      },
-    });
-
+    const novel = await publicNovel(decodedId);
     if (novel) {
-      const chapters = await prisma.writingsItem.findMany({
-        where: {
-          category: '小說',
-          topic: novel.title,
-          isHidden: false,
-        },
-        orderBy: { order: 'asc' },
-      });
+      const chapters = novel.chapters;
 
       serializedNovel = {
         id: novel.id,
