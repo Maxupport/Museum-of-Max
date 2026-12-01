@@ -2,6 +2,7 @@
 
 ## 行為
 
+- 訪客通行碼查表使用獨立的伺服器快取，新增、修改與刪除後立即失效；不回傳查表清單給訪客。入口瀏覽紀錄同樣遵守統計停用設定。
 - 公開文章、小說、音樂、職涯與創業資料使用 Next Data Cache 共用快取，24 小時 TTL。管理者讀取不使用公開快取。
 - API 新增、編輯、刪除及連載發布後，以 `museum-public-content-v1` 標籤立即失效。隱藏內容與私密章圖映射不以 stale 回應繼續公開。
 - `DATABASE_ANALYTICS_ENABLED` 與 `NEXT_PUBLIC_DATABASE_ANALYTICS_ENABLED` 預設關閉：不逐次記錄瀏覽、文章點擊與爬蟲。歷史資料保留；後台舊流量數字不代表新增流量。

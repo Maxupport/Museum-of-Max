@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { visitorPasscodes } from '@/lib/visitor-passcode-cache';
+import { databaseAnalyticsEnabled } from '@/lib/database-budget';
 import { prisma } from '@/lib/prisma';
 import { ADMIN_SESSION_MAX_AGE, parsePermissions, generateAdminToken } from '@/lib/auth';
 
@@ -58,7 +60,7 @@ export async function POST(request: NextRequest) {
 
     const trimmedCode = passcode.trim().toLowerCase();
 
-    const allPasscodes = await prisma.passcode.findMany();
+    const allPasscodes = await visitorPasscodes();
     let found = allPasscodes.find((p) => p.code.trim().toLowerCase() === trimmedCode);
 
     if (!found && PRESET_PASSCODES[trimmedCode]) {
@@ -102,7 +104,7 @@ export async function POST(request: NextRequest) {
 
     // Record entry pageview for analytics stats
     try {
-      await prisma.pageView.create({
+      if (databaseAnalyticsEnabled()) await prisma.pageView.create({
         data: {
           exhibitId: 'entry',
           notionId: found.code,
