@@ -1,8 +1,8 @@
 import { publicArticles, publicIllustrationMapping } from '@/lib/public-content-cache';
 import { NextRequest, NextResponse } from 'next/server';
-import { get } from '@vercel/blob';
+import { novelReaderImage } from '@/lib/novel-reader-image';
 import { chapterIllustrationUrl } from '@/lib/novel-illustration';
-import { novelPrivateStoreConfig, isPrivateBlobUrl } from '@/lib/novel-private-store';
+import { novelPrivateStoreConfig } from '@/lib/novel-private-store';
 import { validateAdminRequest } from '@/lib/auth';
 import { uploadNovelIllustration } from '@/lib/novel-illustration-upload';
 
@@ -24,12 +24,9 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
     const image = await publicIllustrationMapping(chapterId);
     // Only fixed paths in the dedicated store, never URLs or user-controlled fetch targets.
     if (!image?.pathname || !new RegExp(`^novel-illustrations/${chapterId}/[a-f0-9]{64}\\.(png|jpg|webp)$`).test(image.pathname)) return unavailable();
-    const result = await get(image.pathname, { access: 'private', ...store, useCache: false,
-      abortSignal: AbortSignal.timeout(8000) });
-    if (!result || result.statusCode !== 200 ||
-      !isPrivateBlobUrl(result.blob.url) ||
-      !['image/png', 'image/jpeg', 'image/webp'].includes(result.blob.contentType)) return unavailable();
-    return new NextResponse(result.stream, { headers: { ...headers, 'Content-Type': result.blob.contentType } });
+    const result = await novelReaderImage(image.pathname);
+    if (!result) return unavailable();
+    return new NextResponse(Buffer.from(result.base64, 'base64'), { headers: { ...headers, 'Content-Type': result.contentType } });
   } catch { return unavailable(); }
 }
 

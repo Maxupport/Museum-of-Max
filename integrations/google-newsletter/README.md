@@ -51,7 +51,7 @@ POST /api/newsletter/published-update
 5. 使用者核准權限後，把 Apps Script 部署為 Web App，以擁有者身分執行、允許網站伺服器呼叫。此步會公開一個服務入口，必須先確認應用程式內的 HMAC 已部署且驗證通過；沒有簽章者無法讀名單、同步或寄信。不要發布 Sheet 本身。取得 `/exec` URL，不用 `/dev`。
 6. Vercel 設定參考 `config/newsletter.env.example`。填入 Web App URL 與 secret，保留寄信及自動更新開關關閉，重新部署。
 7. 先只開名單同步：Google `SYNC_ENABLED=true`、網站 `NEWSLETTER_SHEETS_SYNC_ENABLED=true`。核對來源 Sheet、欄位、有效與退訂狀態；在後台明確按「排入完整名單同步」才同步既有名單。
-8. 安裝並驗證 `runWebsiteQueue` 的每 5 分鐘觸發器：在 Apps Script「觸發條件」新增此函式的時間驅動／分鐘計時器，選每 5 分鐘，避免重複建立。新版 `installWorkerTrigger` 同樣建立 5 分鐘版本；已有正確觸發器時不必重跑安裝。觸發時間以 Google 實際排程為準，不保證精確到秒。新訂閱與手動通知另以 `after` 加速已持久化佇列；定時器負責補跑，不依賴背景請求一定存活。
+8. 備份既有 Code.gs 與觸發器後，更新 worker 與安裝函式並執行 `installWorkerTrigger`，將 runWebsiteQueue 改為每天台灣時間 00:20 與 08:45（Google nearMinute 約±15分鐘）兩個觸發器。網站另有每日視窗守門及發布防重，舊五分鐘呼叫在視窗外不查資料庫。新訂閱與手動通知排入持久佇列，預設不啟動 after 加速；退訂仍立即更新。實際觸發器須在 Google 管理頁讀回確認，僅部署網站不會修改 Google 計時器。詳見 docs/operations/free-tier-budget.md。
 9. 寄信測試：保留兩端 `TEST_ONLY=true`，Google `SENDING_ENABLED=true`，網站 `NEWSLETTER_ENABLED=true`。由後台建立一封測試信，**只送 maxupport@gmail.com**，核對版面、閱讀連結、實際寄件人及結果紀錄。測試信同樣消耗 80 次額度。再用明確同意的測試信箱驗收完整訂閱／退訂，不能以現有讀者做實寄測試。
 10. 作者確認文稿、寄件設定與待寄批次後，才可把兩端 TEST_ONLY 改為 false；若要自動更新通知，再單獨開 `NEWSLETTER_AUTO_UPDATES=true`。本次準備不會開啟這些開關。
 
