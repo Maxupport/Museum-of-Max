@@ -11,6 +11,7 @@ import { runNewsletterWorker } from '@/lib/newsletter-worker';
 import { POST } from '@/app/api/internal/newsletter-worker/route';
 const leaseKey = 'newsletter:v1:worker:lease', attemptKey = 'newsletter:v1:worker:last-attempt';
 beforeEach(() => {
+  vi.stubEnv('NEWSLETTER_BATCH_MODE', 'false');
   vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-11-20T01:00:00Z'));
   vi.stubEnv('GOOGLE_NEWSLETTER_SECRET', 'test-secret-at-least-32-characters-long');
   mock.records.clear(); mock.publication.mockReset().mockResolvedValue({ published: 0 }); mock.digest.mockReset().mockResolvedValue({ queued: false }); mock.queue.mockReset().mockResolvedValue({ sent: 0 });
@@ -32,7 +33,7 @@ describe('訂閱 worker：時間預算、租約及安全診斷',()=>{
   });
   it('記錄成功時間，保留整輪期限且沒有實寄',async()=>{
     const started=Date.now();expect((await runNewsletterWorker('request-one')).status).toBe(200);
-    expect(mock.queue).toHaveBeenCalledWith(3,{deadlineAt:started+45000,requestId:'request-one'});
+    expect(mock.queue).toHaveBeenCalledWith(80,{deadlineAt:started+45000,requestId:'request-one'});
     expect(mock.records.get(leaseKey)).toBe('');expect(JSON.parse(mock.records.get(attemptKey)!)).toMatchObject({requestId:'request-one',outcome:'success',stage:'complete'});
     expect(mock.records.get('newsletter:v1:worker:last-run')).toBe(new Date().toISOString());
   });
@@ -62,10 +63,37 @@ describe('訂閱 worker：時間預算、租約及安全診斷',()=>{
   });
   it('發布耗時接近期限，不再排入每日摘要，期限傳給寄信佇列',async()=>{
     const started=Date.now();mock.publication.mockImplementationOnce(async()=>{vi.setSystemTime(started+31000);return {};});
-    expect((await runNewsletterWorker('slow')).status).toBe(200);expect(mock.digest).not.toHaveBeenCalled();expect(mock.queue).toHaveBeenCalledWith(3,{deadlineAt:started+45000,requestId:'slow'});
+    expect((await runNewsletterWorker('slow')).status).toBe(200);expect(mock.digest).not.toHaveBeenCalled();expect(mock.queue).toHaveBeenCalledWith(80,{deadlineAt:started+45000,requestId:'slow'});
   });
   it('診斷儲存失敗不改變已成功的寄信處理結果',async()=>{
     const original=mock.db.siteSetting.upsert.getMockImplementation()!;mock.db.siteSetting.upsert.mockImplementation(async args=>{if(args.where.key===attemptKey)throw new Error('diagnostics unavailable');return original(args);});
     expect((await runNewsletterWorker('diagnostics-fail')).status).toBe(200);expect(mock.records.get(leaseKey)).toBe('');
+  });
+});
+
+describe('每日批次的資料庫與發布邊界', () => {
+  function signed(body = '{}') {
+    const timestamp = String(Math.floor(Date.now()/1000));
+    const signature = createHmac('sha256',process.env.GOOGLE_NEWSLETTER_SECRET!).update(`museum-newsletter-worker-v1\n${timestamp}\n${body}`).digest('hex');
+    return new NextRequest('https://museum.test/api/internal/newsletter-worker',{method:'POST',body,headers:{'x-newsletter-time':timestamp,'x-newsletter-signature':signature}});
+  }
+  it('舊五分鐘計時器在每日視窗外不碰資料庫', async () => {
+    vi.stubEnv('NEWSLETTER_BATCH_MODE','true'); vi.setSystemTime(new Date('2026-12-01T03:00:00Z'));
+    expect(await (await POST(signed())).json()).toMatchObject({ok:true,skipped:'outside-daily-batch'});
+    expect(mock.db.$transaction).not.toHaveBeenCalled(); expect(mock.queue).not.toHaveBeenCalled();
+  });
+  it('同一晨間批次只發布一次，後續僅接續佇列', async () => {
+    vi.stubEnv('NEWSLETTER_BATCH_MODE','true'); vi.setSystemTime(new Date('2026-12-01T00:45:00Z'));
+    await POST(signed()); await POST(signed());
+    expect(mock.publication).toHaveBeenCalledOnce(); expect(mock.digest).toHaveBeenCalledOnce(); expect(mock.queue).toHaveBeenCalledTimes(2);
+  });
+  it('午夜只處理摘要及佇列，不提前發布章節', async () => {
+    vi.stubEnv('NEWSLETTER_BATCH_MODE','true'); vi.setSystemTime(new Date('2026-12-01T16:20:00Z'));
+    await POST(signed()); expect(mock.publication).not.toHaveBeenCalled(); expect(mock.digest).toHaveBeenCalledOnce();
+  });
+  it('佇列續作的完整內容必須簽章，不能再次發布', async () => {
+    vi.stubEnv('NEWSLETTER_BATCH_MODE','true'); vi.setSystemTime(new Date('2026-12-01T00:45:00Z'));
+    expect((await POST(signed('{"continueQueue":true}'))).status).toBe(200);
+    expect(mock.publication).not.toHaveBeenCalled(); expect(mock.queue).toHaveBeenCalledOnce();
   });
 });

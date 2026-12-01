@@ -1,3 +1,4 @@
+import { invalidatePublicContent } from '@/lib/public-content-cache';
 import 'server-only';
 import { createHash } from 'node:crypto';
 import { prisma } from '@/lib/prisma';
@@ -24,7 +25,7 @@ export function chapterHash(content: string) {
 // preserve every later date, and deliberately never create a mail event.
 export async function publishNovelPreview(slotId: string, expectedHashes: Record<string, string>, now = new Date()) {
   if (!/^[\w-]{1,128}$/.test(slotId) || !expectedHashes || typeof expectedHashes !== 'object') throw new Error('INVALID_PREVIEW');
-  return prisma.$transaction(async (tx) => {
+  const result = await prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(726340821)`;
     const rows = await tx.siteSetting.findMany({ where: { key: { startsWith: PREFIX } } });
     const slots = rows.map((row) => {
@@ -52,6 +53,8 @@ export async function publishNovelPreview(slotId: string, expectedHashes: Record
     await tx.siteSetting.update({ where: { key: PREFIX + slot.id }, data: { value: JSON.stringify({ ...slot, state: 'published', publicationKind: 'preview', publishedAt: now.toISOString() }) } });
     return { published: chapters.length, duplicate: false, notified: false };
   }, { timeout: 25000 });
+  if (result.published) invalidatePublicContent();
+  return result;
 }
 
 export async function rescheduleNovelDates(input: { id: string; from: string; to: string }[], now = new Date()) {
@@ -165,7 +168,7 @@ export async function installPublicationSlots(input: PublicationSlot[], now = ne
 // The existing signed five-minute worker is the only execution entry point.
 export async function publishDueNovelChapters(now = new Date()) {
   if (process.env.NOVEL_PUBLICATION_ENABLED !== 'true') return { enabled: false, published: 0, blocked: 0 };
-  return prisma.$transaction(async (tx) => {
+  const result = await prisma.$transaction(async (tx) => {
     // Same lock as the mail outbox: public content + durable event commit together.
     await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(726340821)`;
     const rows = await tx.siteSetting.findMany({ where: { key: { startsWith: PREFIX } } });
@@ -207,4 +210,6 @@ export async function publishDueNovelChapters(now = new Date()) {
     }
     return result;
   }, { timeout: 25000 });
+  if (result.published) invalidatePublicContent();
+  return result;
 }

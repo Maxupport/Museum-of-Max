@@ -1,3 +1,4 @@
+import { publicArticles, invalidatePublicContent } from '@/lib/public-content-cache';
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { validateAdminRequest } from '@/lib/auth';
@@ -33,10 +34,10 @@ export async function GET(request: NextRequest) {
       whereClause.isHidden = false;
     }
 
-    const writings = await prisma.writingsItem.findMany({
+    const writings = isAdmin ? await prisma.writingsItem.findMany({
       where: whereClause,
       orderBy: [{ isPinned: 'desc' }, { order: 'asc' }, { createdAt: 'desc' }],
-    });
+    }) : (await publicArticles()).filter(item => (!exhibitId || exhibitId === 'all' || item.exhibitId === exhibitId) && (!category || category === '全部分類' || (category === '社群隨筆' || category === 'FB文章備份' ? ['社群隨筆', 'FB文章備份'].includes(item.category) : category === '人聲優化歷程記錄' || category === '人聲優化課程' ? ['人聲優化歷程記錄', '人聲優化課程'].includes(item.category) : item.category === category)));
     if (!isAdmin) return NextResponse.json({ ok: true, data: writings });
     try {
       const times = await articlePublicationTimes();
@@ -91,6 +92,7 @@ export async function POST(request: NextRequest) {
     });
 
     if (newItem.category === '小說' && !newItem.isHidden && body.notifySubscribers !== false) kickNewsletterQueue();
+    invalidatePublicContent();
     return NextResponse.json({ ok: true, data: newItem });
   } catch (error) {
     console.error('Create Writing Error:', error);

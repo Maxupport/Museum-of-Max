@@ -148,7 +148,8 @@ function runWebsiteQueue() {
   const started = Date.now();
   try {
     // 租約已登記即釋放 ScriptLock，網站回呼 doPost 才不會被自己鎖住。
-    const body = '{}';
+    for (let round = 0; round < 8 && Date.now() - started < 235000; round++) {
+    const body = round === 0 ? '{}' : '{"continueQueue":true}';
     const timestamp = String(Math.floor(Date.now() / 1000));
     let response;
     try {
@@ -171,6 +172,9 @@ function runWebsiteQueue() {
     }
     console.info(JSON.stringify({ requestId: requestId, httpStatus: code, stage: stage, elapsedMs: Date.now() - started }));
     if (code !== 200) throw new Error('Website worker HTTP ' + code + '; stage=' + stage + '; request=' + requestId + '; elapsedMs=' + (Date.now() - started));
+    const detail = JSON.parse(response.getContentText());
+    if (!detail.data || !detail.data.hasMore || detail.data.uncertain) break;
+    }
   } finally {
     try { releaseWebsiteWorkerLease(properties, requestId); }
     catch (_) { console.warn(JSON.stringify({ requestId: requestId, code: 'LEASE_RELEASE_FAILED' })); }
@@ -184,5 +188,6 @@ function installWorkerTrigger() {
   if ((properties.getProperty('GOOGLE_NEWSLETTER_SECRET') || '').length < 32) throw new Error('Configure the shared secret first');
   ScriptApp.getProjectTriggers().filter(function(trigger) { return trigger.getHandlerFunction() === 'runWebsiteQueue'; })
     .forEach(function(trigger) { ScriptApp.deleteTrigger(trigger); });
-  ScriptApp.newTrigger('runWebsiteQueue').timeBased().everyMinutes(5).create();
+  ScriptApp.newTrigger('runWebsiteQueue').timeBased().atHour(0).nearMinute(20).everyDays(1).inTimezone('Asia/Taipei').create();
+  ScriptApp.newTrigger('runWebsiteQueue').timeBased().atHour(8).nearMinute(45).everyDays(1).inTimezone('Asia/Taipei').create();
 }

@@ -1,8 +1,10 @@
+import { databaseAnalyticsEnabled } from '@/lib/database-budget';
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { parseClientEnvironment } from '@/lib/ai-bots';
 
 export async function POST(request: NextRequest) {
+  if (!databaseAnalyticsEnabled()) return NextResponse.json({ ok: true, ignored: true, reason: 'database-analytics-disabled' });
   try {
     const body = await request.json();
     const { path, title, referrer } = body;

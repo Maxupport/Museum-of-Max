@@ -226,13 +226,13 @@ async function readingReady(url: string, chapterIds: string[] = [], illustration
 }
 
 export async function processNewsletterQueue(maxJobs = 3, options: { deadlineAt?: number; requestId?: string } = {}) {
-  const result = { sent: 0, synced: 0, canceled: 0, uncertain: 0 };
+  const result = { sent: 0, synced: 0, canceled: 0, uncertain: 0, hasMore: true };
   const started = Date.now();
   const deadline = Math.min(started + 30000, options.deadlineAt ?? Infinity);
   const hasTime = () => Date.now() + (options.deadlineAt === undefined ? 0 : 15000) < deadline;
   for (let index = 0; index < maxJobs && hasTime(); index++) {
     const job = await claim();
-    if (!job) break;
+    if (!job) { result.hasMore = false; break; }
     if (!hasTime()) { await finish(job, 'pending'); break; }
     try {
       if (job.kind === 'publication') {
@@ -256,7 +256,7 @@ export async function processNewsletterQueue(maxJobs = 3, options: { deadlineAt?
         const message = ownerSubscriptionDigestMessage(job.digest);
         if (!hasTime()) { await finish(job, 'pending'); break; }
         const reply = await callGoogleBridge({ operation: 'send', jobId: job.id, to: NEWSLETTER_SENDER, ...message });
-        if (reply.status === 'deferred') { await finish(job, 'pending', 300000); break; }
+        if (reply.status === 'deferred') { await finish(job, 'pending', 300000); result.hasMore = false; break; }
         if (reply.status !== 'sent') throw new Error('Owner digest result uncertain');
         await finish(job, 'sent'); result.sent++; continue;
       }
@@ -311,7 +311,7 @@ export async function processNewsletterQueue(maxJobs = 3, options: { deadlineAt?
       if (!prepared.message) throw new Error('Cannot prepare email');
       if (!hasTime()) { await finish(job, 'pending'); break; }
       const reply = await callGoogleBridge({ operation: 'send', jobId: job.id, to: email, ...prepared.message });
-      if (reply.status === 'deferred') { await finish(job, 'pending'); break; }
+      if (reply.status === 'deferred') { await finish(job, 'pending'); result.hasMore = false; break; }
       if (reply.status !== 'sent') throw new Error('Email result is uncertain');
       // Record terminal success before ancillary reporting, so reporting failures cannot resend mail.
       await finish(job, 'sent'); result.sent++;
@@ -330,7 +330,7 @@ export async function processNewsletterQueue(maxJobs = 3, options: { deadlineAt?
         // Do not overwrite an already recorded success if only status reporting failed.
         await finish(job, 'uncertain'); result.uncertain++;
       }
-      break;
+      result.hasMore = false; break;
     }
   }
   return result;

@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import Image from 'next/image';
-import { prisma } from '@/lib/prisma';
+import { publicNovels, publicArticles } from '@/lib/public-content-cache';
 import NewsletterSignup from '@/components/NewsletterSignup';
 import styles from './novels.module.css';
 
@@ -18,10 +18,8 @@ export const metadata = {
 };
 
 export default async function NovelsPage() {
-  const [novels, chapters] = await Promise.all([
-    prisma.novel.findMany({ orderBy: { order: 'asc' }, select: { id: true, title: true, author: true, description: true, coverUrl: true } }),
-    prisma.writingsItem.findMany({ where: { category: '小說', isHidden: false }, orderBy: { order: 'asc' }, select: { id: true, topic: true, order: true, content: true } }),
-  ]);
+  const [novels, articles] = await Promise.all([publicNovels(), publicArticles()]);
+  const chapters = articles.filter(item => item.category === '小說').sort((a, b) => a.order - b.order);
   return <main className={styles.page}>
     <header className={styles.hero}>
       <p className={styles.eyebrow}>MAX&apos;S PRIVATE MUSEUM / FICTION</p>

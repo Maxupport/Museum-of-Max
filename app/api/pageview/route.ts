@@ -1,7 +1,9 @@
+import { databaseAnalyticsEnabled } from '@/lib/database-budget';
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 
 export async function POST(request: NextRequest) {
+  if (!databaseAnalyticsEnabled()) return NextResponse.json({ ok: true, ignored: true, reason: 'database-analytics-disabled' });
   try {
     const { exhibitId, notionId } = await request.json();
     const rawPasscodeId = request.cookies.get('visitor_token')?.value || null;

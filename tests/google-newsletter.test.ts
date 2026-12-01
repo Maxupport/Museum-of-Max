@@ -31,7 +31,7 @@ function setup() {
   const list = new Sheet(); list.appendRow(headers);
   const sheets = new Map([['訂閱名單', list]]);
   const book = { getSheetByName: (name: string) => sheets.get(name) || null, insertSheet: (name: string) => { const sheet = new Sheet(); sheets.set(name, sheet); return sheet; } };
-  const send = vi.fn(); const fetch = vi.fn().mockReturnValue({ getResponseCode: () => 200 });
+  const send = vi.fn(); const fetch = vi.fn().mockReturnValue({ getResponseCode: () => 200, getContentText: () => '{}' });
   const open = vi.fn().mockReturnValue(book); const flush = vi.fn();
   let scriptLocked = false;
   const context = vm.createContext({
@@ -118,6 +118,13 @@ describe('Google Apps Script bridge contract (isolated simulation)', () => {
     expect(app.sheets.get('訂閱名單')!.rows[1][5]).toBe('已退訂');
     expect(app.send).not.toHaveBeenCalled();
   });
+  it('continues only a confirmed queue response, with a separately signed body and bounded rounds', () => {
+    const app = setup();
+    app.fetch.mockReturnValue({ getResponseCode: () => 200, getContentText: () => JSON.stringify({data:{hasMore:true,uncertain:0}}) });
+    app.context.runWebsiteQueue(); expect(app.fetch).toHaveBeenCalledTimes(8);
+    const request = app.fetch.mock.calls[1][1]; expect(request.payload).toBe('{"continueQueue":true}');
+    expect(request.headers['x-newsletter-signature']).toBe(createHmac('sha256',secret).update(`museum-newsletter-worker-v1\n${request.headers['x-newsletter-time']}\n${request.payload}`).digest('hex'));
+  });
   it('signs a fixed-body worker call without exposing the shared secret in its URL', () => {
     const app = setup(); app.context.runWebsiteQueue();
     const [url, request] = app.fetch.mock.calls[0];
@@ -131,7 +138,7 @@ describe('Google Apps Script bridge contract (isolated simulation)', () => {
     app.fetch.mockImplementationOnce(() => {
       app.context.runWebsiteQueue();
       expect(app.post(message)).toMatchObject({ status: 'sent' });
-      return { getResponseCode: () => 200 };
+      return { getResponseCode: () => 200, getContentText: () => '{}' };
     });
     app.context.runWebsiteQueue();
     expect(app.fetch).toHaveBeenCalledOnce(); expect(app.send).toHaveBeenCalledOnce();
@@ -149,7 +156,7 @@ describe('Google Apps Script bridge contract (isolated simulation)', () => {
     app.properties.set('WEBSITE_WORKER_LEASE_V1', JSON.stringify({ requestId: 'old', expiresAt: Date.now() - 1 }));
     app.fetch.mockImplementationOnce(() => {
       app.properties.set('WEBSITE_WORKER_LEASE_V1', JSON.stringify({ requestId: 'new', expiresAt: Date.now() + 600000 }));
-      return { getResponseCode: () => 200 };
+      return { getResponseCode: () => 200, getContentText: () => '{}' };
     });
     app.context.runWebsiteQueue(); expect(app.fetch).toHaveBeenCalledOnce();
     expect(JSON.parse(app.properties.get('WEBSITE_WORKER_LEASE_V1')!).requestId).toBe('new');

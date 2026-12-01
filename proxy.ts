@@ -1,3 +1,4 @@
+import { databaseAnalyticsEnabled } from '@/lib/database-budget';
 import { NextRequest, NextResponse, NextFetchEvent } from 'next/server';
 import { detectAiBot } from '@/lib/ai-bots';
 import { validateAdminRequest } from '@/lib/auth';
@@ -21,7 +22,7 @@ export function proxy(request: NextRequest, event: NextFetchEvent) {
       ip: ip?.slice(0, 100), referer: referer?.slice(0, 500),
     });
     const signedHeaders = signCrawlerRequest(body);
-    if (signedHeaders) event.waitUntil(
+    if (signedHeaders && databaseAnalyticsEnabled()) event.waitUntil(
       fetch(`${origin}/api/internal/track-crawler`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...signedHeaders },

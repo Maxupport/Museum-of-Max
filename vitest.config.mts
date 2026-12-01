@@ -10,6 +10,7 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
+    setupFiles: ['./tests/next-cache.ts'],
     include: ['tests/**/*.test.ts'],
     clearMocks: true,
     restoreMocks: true,

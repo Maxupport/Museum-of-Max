@@ -1,3 +1,4 @@
+import { dailyNewsletterBatchesEnabled, newsletterBatchSlot } from '@/lib/database-budget';
 import { prisma } from '@/lib/prisma';
 import { processNewsletterQueue, queueDailyOwnerDigest } from '@/lib/newsletter-queue';
 import { publishDueNovelChapters } from '@/lib/novel-publication';
@@ -8,10 +9,12 @@ const ATTEMPT = 'newsletter:v1:worker:last-attempt';
 const FAILURE = 'newsletter:v1:worker:last-failure';
 export const WORKER_BUDGET_MS = 45000;
 
-export async function runNewsletterWorker(requestId: string) {
+export async function runNewsletterWorker(requestId: string, continuation = false) {
   const started = Date.now(), deadlineAt = started + WORKER_BUDGET_MS;
   let stage = 'lease', leaseValue = '', attemptValue = '';
   let queueUncertain = false;
+  let publicationAlreadyAttempted = continuation;
+  const slot = dailyNewsletterBatchesEnabled() ? newsletterBatchSlot() : null;
   let result: { status: number; body: Record<string, unknown> } = { status: 503, body: { ok: false, error: 'Worker unavailable', requestId } };
   try {
     const acquired = await prisma.$transaction(async tx => {
@@ -21,6 +24,14 @@ export async function runNewsletterWorker(requestId: string) {
       if (row?.value) {
         const lease = JSON.parse(row.value) as { expiresAt: number };
         if (lease.expiresAt > Date.now()) return false;
+      }
+      if (slot) {
+        const key = 'newsletter:v1:daily-batch';
+        const previous = await tx.siteSetting.findUnique({ where: { key } });
+        publicationAlreadyAttempted ||= previous?.value === slot;
+        // Reserve before publication: repeated old five-minute calls cannot release
+        // additional overdue chapters in this same batch. Failures remain visible.
+        await tx.siteSetting.upsert({ where: { key }, create: { key, value: slot }, update: { value: slot } });
       }
       leaseValue = JSON.stringify({ requestId, expiresAt: Date.now() + 120000 });
       await tx.siteSetting.upsert({ where: { key: LEASE }, create: { key: LEASE, value: leaseValue }, update: { value: leaseValue } });
@@ -36,15 +47,17 @@ export async function runNewsletterWorker(requestId: string) {
     catch { logNewsletterWorker({ requestId, stage: 'diagnostics', outcome: 'warning', elapsedMs: Date.now() - started, code: 'ATTEMPT_SAVE_FAILED' }); }
     stage = 'publication';
     logNewsletterWorker({ requestId, stage, outcome: 'started', elapsedMs: Date.now() - started });
-    if (Date.now() + 25000 < deadlineAt) await publishDueNovelChapters();
-    else logNewsletterWorker({ requestId, stage, outcome: 'deferred', elapsedMs: Date.now() - started, code: 'TIME_BUDGET_LOW' });
-    if (Date.now() + 15000 < deadlineAt) {
+    if (!publicationAlreadyAttempted && (!slot || slot.endsWith(':morning'))) {
+      if (Date.now() + 25000 < deadlineAt) await publishDueNovelChapters();
+      else logNewsletterWorker({ requestId, stage, outcome: 'deferred', elapsedMs: Date.now() - started, code: 'TIME_BUDGET_LOW' });
+    }
+    if (!publicationAlreadyAttempted && Date.now() + 15000 < deadlineAt) {
       stage = 'owner-digest';
       try { await queueDailyOwnerDigest(); }
       catch (error) { logNewsletterWorker({ requestId, stage, outcome: 'warning', code: newsletterErrorCode(error), elapsedMs: Date.now() - started }); }
     }
     stage = 'queue';
-    const data = await processNewsletterQueue(3, { deadlineAt, requestId });
+    const data = await processNewsletterQueue(80, { deadlineAt, requestId });
     queueUncertain = data.uncertain > 0;
     stage = 'heartbeat';
     const timestamp = new Date().toISOString();

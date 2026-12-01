@@ -8,6 +8,7 @@ export default function TrafficTracker() {
   const lastTrackedPath = useRef<string | null>(null);
 
   useEffect(() => {
+    if (process.env.NEXT_PUBLIC_DATABASE_ANALYTICS_ENABLED !== 'true') return;
     // 忽略後台管理路徑，避免創作者自身操作稀釋統計數據
     if (!pathname || pathname.startsWith('/admin')) {
       return;

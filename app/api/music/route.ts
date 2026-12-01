@@ -1,3 +1,5 @@
+import { publicMusic } from '@/lib/public-content-cache';
+import { invalidatePublicContent } from '@/lib/public-content-cache';
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { validateAdminRequest } from '@/lib/auth';
@@ -7,10 +9,10 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const category = searchParams.get('category');
 
-    const musicItems = await prisma.musicItem.findMany({
+    const musicItems = validateAdminRequest(request) ? await prisma.musicItem.findMany({
       where: category ? { category } : undefined,
       orderBy: [{ createdAt: 'desc' }, { order: 'asc' }],
-    });
+    }) : (await publicMusic()).filter(item => (!category || item.category === category));
 
     return NextResponse.json({ ok: true, data: musicItems });
   } catch (error) {
@@ -46,6 +48,7 @@ export async function POST(request: NextRequest) {
       },
     });
 
+    invalidatePublicContent();
     return NextResponse.json({ ok: true, data: newItem });
   } catch (error) {
     console.error('Create Music Item Error:', error);

@@ -23,6 +23,7 @@ vi.mock('@vercel/blob', () => ({ put: mocks.put }));
 vi.mock('fs/promises', () => ({ mkdir: mocks.mkdir, writeFile: mocks.writeFile }));
 
 beforeEach(() => {
+  vi.stubEnv('DATABASE_ANALYTICS_ENABLED', 'true');
   vi.stubEnv('ADMIN_USERNAME', 'test');
   vi.stubEnv('ADMIN_PASSWORD', 'test-only-password');
   vi.stubEnv('ADMIN_SESSION_SECRET', 'test-only-secret');
@@ -155,6 +156,7 @@ describe('internal crawler authentication', () => {
 describe('newsletter queue API', () => {
   const subscribers = ['one', 'two', 'three'].map((id) => ({ id, email: `${id}@example.test`, name: id, unsubscribeToken: 'test-token' }));
   beforeEach(() => {
+  vi.stubEnv('DATABASE_ANALYTICS_ENABLED', 'true');
     mocks.queueCampaign.mockResolvedValue({ campaignId: 'update-1', duplicate: false, queuedCount: 3 });
     mocks.prisma.subscriber.findMany.mockResolvedValue(subscribers);
     mocks.prisma.novelUpdate.create.mockResolvedValue({ id: 'update-1', sent: false });
