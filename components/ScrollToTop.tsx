@@ -22,7 +22,11 @@ export default function ScrollToTop() {
       window.location.search.includes('section=galleries') ||
       window.location.hash.includes('galleries-section');
 
-    if (isGalleriesTarget) {
+    // Keep native deep-link positioning for the public insurance overview.
+    const isInsuranceTarget = pathname === '/insurance-checkup' &&
+      /^#(?:life-stages|talk|age-(?:0-5|6-18|19-34|35-44|45-65|66-plus))$/.test(window.location.hash);
+
+    if (isGalleriesTarget || isInsuranceTarget) {
       return;
     }
 
