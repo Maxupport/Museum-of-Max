@@ -9,6 +9,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // 1. 核心首頁與展區主頁
   const staticUrls: MetadataRoute.Sitemap = [
     {
+      url: 'https://museum-of-max.vercel.app/insurance-checkup',
+      lastModified: new Date('2026-12-09T00:00:00+08:00'),
+      changeFrequency: 'monthly',
+      priority: 0.85,
+    },
+    {
       url: baseUrl,
       lastModified: currentDate,
       changeFrequency: 'daily',

@@ -553,6 +553,15 @@ export default function ExhibitDetail({ params }: { params: Promise<{ exhibitId:
         </div>
       </header>
 
+      {exhibitId === 'finance_insurance' && activeSubCategory === '保險' && (
+        <aside style={{ margin: '1.5rem 0', padding: '1.4rem', border: '1px solid rgba(185,215,191,0.3)', borderRadius: '4px', background: 'rgba(185,215,191,0.06)' }}>
+          <p style={{ color: '#c5dfcd', fontSize: '0.875rem', marginBottom: '0.5rem' }}>Max 的生活與保障筆記</p>
+          <h2 style={{ fontSize: '1.3rem', fontWeight: 400, lineHeight: 1.6 }}>保險這件事，我們慢慢整理。</h2>
+          <p style={{ color: '#b4c0b7', margin: '0.65rem 0', lineHeight: 1.9 }}>從 0–5 歲到 66 歲以上，先看看生活責任，再聊聊手上的準備。</p>
+          <Link href="/insurance-checkup" prefetch={false} style={{ color: '#c5dfcd', textUnderlineOffset: '5px' }}>查看全年齡保險健診整理</Link>
+        </aside>
+      )}
+
       {/* 展區控制工具列：整合子分類頁籤與搜尋 (Unified Filter & Search Toolbar) */}
       <div className="animate-fade-in exhibit-toolbar">
         {/* LED 亮線裝飾 */}

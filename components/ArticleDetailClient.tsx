@@ -595,6 +595,14 @@ export default function ArticleDetailClient({
               );
             }
 
+            // The six starter articles intentionally contain only the overview URL.
+            // Keep that URL usable without changing the presentation of other articles.
+            if (block.type === 'paragraph' && exhibitId === 'finance_insurance' &&
+              dbArticle?.topic === '各年齡層保險健診' &&
+              /^https:\/\/museum-of-max\.vercel\.app\/insurance-checkup#age-(?:0-5|6-18|19-34|35-44|45-65|66-plus)$/.test(block.text || '')) {
+              return <p key={i} style={{ marginBottom: '1.5rem', overflowWrap: 'anywhere' }}><a href={block.text} style={{ color: '#bddcc7', textUnderlineOffset: '5px' }}>{block.text}</a></p>;
+            }
+
             if (block.type === 'quote') {
               return (
                 <blockquote
