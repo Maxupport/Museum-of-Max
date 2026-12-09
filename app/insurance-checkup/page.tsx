@@ -1,104 +1,46 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Mail, Camera, Compass, BookOpen, MessageCircle, Check } from 'lucide-react';
+import { Mail, Camera, Compass, BookOpen, MessageCircle } from 'lucide-react';
 import { insuranceLifeStages, insuranceEmailHref, INSURANCE_CHECKUP_URL, INSURANCE_CONTACT_EMAIL, INSURANCE_INSTAGRAM_URL } from '@/lib/insurance-checkup';
+import { insuranceStageDetails, insuranceReadingSources, insuranceReferenceCosts } from '@/lib/insurance-checkup-details';
+import AgeTabs from './AgeTabs';
 import styles from './page.module.css';
 
 export const metadata: Metadata = {
-  title: '全年齡保險健診整理｜Max 陪你慢慢想',
-  description: '從 0–5 歲到 66 歲以上，陪你依生活責任、家庭預算與既有保障整理保險方向。可以寫信或在 IG 找 Max 聊聊，也歡迎認識更多面向的 Max。',
+  title: '全年齡保險健診整理｜六階段保障與保額｜Maxupport',
+  description: '六個年齡頁籤，完整整理醫療、重大傷病、癌症、壽險、意外與長照的保障金額參考、生活情境與檢查重點。Max 陪你把保額、費用和預算分清楚。',
   alternates: { canonical: INSURANCE_CHECKUP_URL },
-  openGraph: { title: '保險這件事，我們慢慢整理。', description: '六個人生階段，一份熱心但不催你的保險健診筆記。', url: INSURANCE_CHECKUP_URL, type: 'website', locale: 'zh_TW' },
+  openGraph: { title: '保險這件事，我們慢慢整理。', description: '從幼兒到樂齡，六個人生階段的完整保險健診筆記。', url: INSURANCE_CHECKUP_URL, type: 'website', locale: 'zh_TW' },
 };
 
 export default function InsuranceCheckupPage() {
-  return (
-    <div className={styles.page}>
-      <a className={styles.skipLink} href="#life-stages">跳到各年齡層保障整理</a>
-      <div className={styles.topline}>
-        <span>MAXUPPORT <span className={styles.divider}>/</span> 生活與保障筆記</span>
-        <Link href="/" prefetch={false}>認識更多面向的 Max</Link>
-      </div>
-
-      <header className={styles.hero}>
-        <div>
-          <p className={styles.eyebrow}>全年齡保險健診整理</p>
-          <h1>保險這件事，<br />我們<span>慢慢整理。</span></h1>
-          <p className={styles.heroText}>生活已經夠忙了，保險不必再變成另一份壓力。<br className={styles.desktopBreak} />先看看現在的你，正在照顧誰、承擔什麼，再想想手上的準備。</p>
-          <div className={styles.actions}>
-            <a className={styles.primary} href="#life-stages">看看我的人生階段</a>
-            <a className={styles.secondary} href="#talk">有點疑問，找 Max 聊聊</a>
-          </div>
-          <p className={styles.smallNote}>不用先懂保險，也不用急著做決定。</p>
-        </div>
-        <aside className={styles.maxNote}>
-          <span className={styles.noteLabel}>MAX 的一點雞婆</span>
-          <p>「先別急著問，<br />我還要再買什麼。」</p>
-          <div className={styles.noteBody}>我是 Max，一個有點熱心、偶爾忍不住多問兩句的中年人。比起先給你一串保單名稱，我比較想知道：你現在最掛心的，是哪件事？</div>
-          <span className={styles.signature}>慢慢聊，先把事情想清楚。<span>Max</span></span>
-        </aside>
-      </header>
-
-      <section className={styles.start} aria-labelledby="start-title">
-        <div><p className={styles.eyebrow}>翻保單以前</p><h2 id="start-title">先問自己這三件事，就好。</h2></div>
-        <div className={styles.threeQuestions}>
-          <div><span>生活責任</span><h3>誰正在靠我？</h3><p>可能是孩子、爸媽、另一半，也可能是未來的自己。</p></div>
-          <div><span>手上資源</span><h3>我已經準備了什麼？</h3><p>存款、既有保單、公司團保，還有能搭把手的人。</p></div>
-          <div><span>預算餘裕</span><h3>怎麼安排才過得下去？</h3><p>保費繳得下去，日子也要過得下去。留一點彈性給生活。</p></div>
-        </div>
-      </section>
-
-      <section id="life-stages" className={styles.stages} aria-labelledby="stages-title">
-        <div className={styles.sectionHeading}><div><p className={styles.eyebrow}>從你現在的生活開始</p><h2 id="stages-title">不同年紀，不同的牽掛。</h2></div><p>年齡是入口，生活才是重點。<br />也可以看看家人正在經歷的階段。</p></div>
-        <nav className={styles.ageNav} aria-label="選擇年齡階段">
-          {insuranceLifeStages.map(stage => <a key={stage.id} href={`#${stage.id}`}><span>{stage.age}</span><small>{stage.label.split('，')[0]}</small></a>)}
-        </nav>
-        <div className={styles.stageGrid}>
-          {insuranceLifeStages.map(stage => (
-            <article className={styles.stageCard} id={stage.id} key={stage.id} aria-labelledby={`${stage.id}-title`}>
-              <div className={styles.cardTop}><span className={styles.ageBadge}>{stage.age}</span><span>{stage.label}</span></div>
-              <h3 id={`${stage.id}-title`}>{stage.title}</h3>
-              <p className={styles.intro}>{stage.intro}</p>
-              <div className={styles.focus}><span>這個階段，先看</span><p>{stage.focus}</p></div>
-              <ul className={styles.checks}>{stage.checks.map(check => <li key={check}><Check size={17} aria-hidden="true" /><span>{check}</span></li>)}</ul>
-              <div className={styles.reminder}><span>Max 多問一句</span><p>{stage.reminder}</p></div>
-              <details className={styles.details}><summary>留給自己的一個問題</summary><p>{stage.question}</p></details>
-              <div className={styles.cardActions}>
-                <a href={insuranceEmailHref(stage.age)}><Mail size={16} aria-hidden="true" />跟 Max 聊這個階段</a>
-                <Link href={`/museum/finance_insurance/${stage.articleId}`} prefetch={false}><BookOpen size={16} aria-hidden="true" />這一篇的文章位置</Link>
-              </div>
-              <p className={styles.articleNote}>各年齡專文正在慢慢整理，目前文章先連回這份筆記。</p>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <section className={styles.beforeBuying} aria-labelledby="before-title">
-        <p className={styles.eyebrow}>買新的以前，也看看舊的</p>
-        <h2 id="before-title">先把手上的準備看懂，<br />常常就能少一點慌張。</h2>
-        <div className={styles.beforeGrid}>
-          <p>可以先找出保單、記下保障到幾歲、什麼情況給付，以及下一年的保費。看不懂的地方圈起來，帶著問題來聊就好。</p>
-          <p>這裡沒有每個人都該買的固定組合。醫療、意外、重大傷病、癌症、壽險與長照各有功能與條件；要放多少預算，得回到你的生活來看。</p>
-        </div>
-        <div className={styles.finePrint}>小提醒：這份筆記是一般保障觀念的整理，給付、續保與核保仍要看個別契約。調整或終止舊保單前，先確認新舊保障如何銜接；保險無法取代所有的現金與照顧準備。</div>
-      </section>
-
-      <section className={styles.contact} id="talk" aria-labelledby="talk-title">
-        <div><p className={styles.eyebrow}>不用把問題整理得很漂亮</p><h2 id="talk-title">「Max，我有個問題……」<br />就從這一句開始。</h2><p>想替自己看看、替家人問問，或只是對某個保險名詞有點困惑，都可以找我。先聊你在意的事，不用先做購買決定。</p></div>
-        <div className={styles.contactOptions}>
-          <a href={insuranceEmailHref()} className={styles.contactLink}><Mail size={22} aria-hidden="true" /><div><strong>寫封信給 Max</strong><span>{INSURANCE_CONTACT_EMAIL}</span><small>開啟你的 Email，先寫下想聊的事。</small></div></a>
-          <a href={INSURANCE_INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className={styles.contactLink}><Camera size={22} aria-hidden="true" /><div><strong>在 IG 找 Max</strong><span>@maxupport</span><small>開啟個人頁後，點「訊息」傳給我。</small></div></a>
-          <p className={styles.contactNote}><MessageCircle size={16} aria-hidden="true" />先說你的問題就好，證件、病歷或完整保單不用急著傳。</p>
-        </div>
-      </section>
-
-      <section className={styles.moreMax} aria-labelledby="more-title"><Compass size={30} aria-hidden="true" /><div><p className={styles.eyebrow}>保險以外，也有很多生活</p><h2 id="more-title">你認識的 Max，可以不只這一面。</h2><p>工作裡的思考、創作裡的嘗試，還有一些走過的路，都放在我的博物館裡。歡迎來逛逛，慢慢認識。</p></div><Link href="/" className={styles.secondary} prefetch={false}>認識更多面向的 Max</Link></section>
-
-      <footer className={styles.footer}>
-        <div><span>MAXUPPORT / MAX&apos;S MUSEUM</span><span>內容更新：2026.12.09</span></div>
-        <details><summary>整理參考與閱讀提醒</summary><p>年齡分組參考錠嵂的保障規劃系列，文字依 Maxupport 的生活觀點重新整理。實際保障須以個別契約及個人情況確認。</p><ul><li><a href="https://www.lawbroker.com.tw/insurance/recommend/age-35-44" target="_blank" rel="noopener noreferrer">年齡保障規劃系列參考</a></li><li><a href="https://law.fsc.gov.tw/LawContent.aspx?id=GL001873" target="_blank" rel="noopener noreferrer">金管會：住院與理賠仍須依契約條件判斷</a></li><li><a href="https://www.foi.org.tw/Article.aspx?Arti=1665&Lang=1&p=2" target="_blank" rel="noopener noreferrer">金融消費評議中心：保險常見問答</a></li></ul></details>
-        <a href="#life-stages">回到年齡選單</a>
-      </footer>
-    </div>
-  );
+  return <div className={styles.page}><div className={styles.inner}>
+    <a className={styles.skipLink} href="#life-stages">跳到年齡頁籤</a>
+    <div className={styles.topline}><span>MAXUPPORT <span className={styles.divider}>/</span> 生活與保障筆記</span><Link href="/" prefetch={false}>認識更多面向的 Max ↗</Link></div>
+    <header className={styles.hero}>
+      <div><p className={styles.eyebrow}>全年齡保險健診指南</p><h1>人生走到哪，<br />保障就<span>整理到哪。</span></h1><p className={styles.heroText}>孩子、工作、家人，還有接下來的自己。<br />不同階段的牽掛，我們一件一件看。</p><div className={styles.actions}><a href="#life-stages" className={styles.primary}>選個年齡，開始看看 ↓</a><a href="#talk" className={styles.secondary}>帶著問題找 Max</a></div><p className={styles.smallNote}>不必一次買齊。先看懂，再決定。</p></div>
+      <aside className={styles.maxNote}><span className={styles.noteLabel}>MAX 的一點雞婆</span><p>先別急著問，<br />「我還要再買什麼？」</p><div className={styles.noteBody}>保單可以慢慢翻，生活可不能只剩下繳保費。我想先陪你看看：哪些人靠你、手上有什麼、缺口在哪裡。下面整理得仔細一點，讓你有問題時，也知道從哪裡問起。</div><span className={styles.signature}>慢慢聊，先把事情想清楚。<strong>Max</strong></span></aside>
+    </header>
+    <section id="life-stages" className={styles.stages} aria-labelledby="stages-title">
+      <div className={styles.sectionHeading}><div><p className={styles.eyebrow}>六個階段，各有一份完整筆記</p><h2 id="stages-title">你現在，最掛心的是哪個階段？</h2></div><p>年齡是入口，生活才是重點。<br />也替家人看看。</p></div>
+      <AgeTabs stages={insuranceLifeStages.map(stage => {
+        const detail = insuranceStageDetails[stage.id];
+        const source = `https://www.lawbroker.com.tw/insurance/recommend/${stage.id}`;
+        return { id: stage.id, age: stage.age, name: detail.name, panel: <article className={styles.ageArticle}>
+          <header className={styles.articleHeader}><p className={styles.eyebrow}>{stage.age} / {detail.name}保障筆記</p><h2>{stage.title}</h2><p className={styles.intro}>{stage.intro}</p><div className={styles.focus}><span>這個階段，先看</span><strong>{stage.focus}</strong></div></header>
+          <nav className={styles.contents} aria-label={`${stage.age}內容目錄`}><a href={`#${stage.id}--coverage`}>保障金額總表</a><a href={`#${stage.id}--details`}>情境與險種說明</a><a href={`#${stage.id}--money`}>費用怎麼算</a><a href={`#${stage.id}--next`}>規劃與下一步</a></nav>
+          <section id={`${stage.id}--coverage`} className={styles.articleSection} aria-labelledby={`${stage.id}-coverage-title`}><p className={styles.sectionNumber}>01 / 先看金額</p><h3 id={`${stage.id}-coverage-title`}>{detail.name}保障金額參考表</h3><p>先把每種保障的量級放在眼前，再依現有保單、資產與責任調整。以下為參考系列的保額起點，加上 Max 的檢查提醒，不是每個人都要照單買齊的組合。</p>
+          <div className={styles.amountNote}><strong>保額 ≠ 保費 ≠ 醫療費</strong><span>表內是保障額度或給付參考，不是購買價格；實支限額也不代表每次都能領滿。金額均為新臺幣。</span></div>
+          <div className={styles.tableWrap}><table className={styles.coverageTable}><caption>{stage.age}各險種保額、用途與契約檢查</caption><thead><tr><th scope="col">保障項目</th><th scope="col">保額／給付參考</th><th scope="col">拿來解決什麼</th><th scope="col">我會多看這一項</th></tr></thead><tbody>{detail.coverage.map(row => <tr key={row.type}><th scope="row" data-label="保障項目">{row.type}</th><td data-label="保額／給付參考" className={styles.amount}>{row.amount}</td><td data-label="拿來解決什麼">{row.purpose}</td><td data-label="我會多看這一項">{row.check}</td></tr>)}</tbody></table></div><p className={styles.sourceLine}>保額參考：<a href={source} target="_blank" rel="noopener noreferrer">錠嵂 {stage.age}規劃頁 ↗</a>。長照盤點與契約檢查為本頁補充；能否投保及實際給付須個別確認。</p></section>
+          <section id={`${stage.id}--details`} className={styles.articleSection} aria-labelledby={`${stage.id}-details-title`}><p className={styles.sectionNumber}>02 / 把事情說清楚</p><h3 id={`${stage.id}-details-title`}>這個階段，保障怎麼和生活接上？</h3><p>參考頁也列出了以下醫療與照護費用量級，先保留作為討論清單。這些區間來自原參考頁，未逐院、逐商品核價，不能當作目前行情、你的帳單或理賠承諾；醫療項目應先問清楚健保與自費。</p><div className={styles.tableWrap}><table className={styles.coverageTable}><caption>{stage.age}原參考頁醫療與照護費用區間</caption><thead><tr><th scope="col">情境／項目</th><th scope="col">參考頁列示區間</th><th scope="col">核對方式</th></tr></thead><tbody>{insuranceReferenceCosts[stage.id].map(row => <tr key={row.item}><th scope="row" data-label="情境／項目">{row.item}</th><td className={styles.amount} data-label="參考頁列示區間">{row.range}</td><td data-label="核對方式">{row.note}</td></tr>)}</tbody></table></div><p className={styles.sourceLine}>區間來源：<a href={source} target="_blank" rel="noopener noreferrer">原年齡參考頁</a>，2026.12.09 檢視。個案請以院方或機構的書面說明為準。</p><div className={styles.detailSections}>{detail.sections.map((section, index) => <section key={section.title} className={styles.detailBlock}><span className={styles.detailNumber}>{String(index + 1).padStart(2, '0')}</span><div><h4>{section.title}</h4>{section.paragraphs.map(p => <p key={p}>{p}</p>)}</div></section>)}</div></section>
+          <section id={`${stage.id}--money`} className={styles.articleSection} aria-labelledby={`${stage.id}-money-title`}><p className={styles.sectionNumber}>03 / 拿自己的數字算算看</p><h3 id={`${stage.id}-money-title`}>需要多少錢？分開算，才不會混在一起。</h3><p>醫院自費依實際方案、房型與醫材確認，保費依商品和核保條件報價。下面先示範計算方式，讓你知道該找哪些數字；全部都是假設情境，不是醫療行情、保費報價或理賠預測。</p><div className={styles.scenarioGrid}>{detail.scenarios.map(item => <div className={styles.scenario} key={item.item}><span>假設情境</span><h4>{item.item}</h4><p>{item.calculation}</p><small>{item.note}</small></div>)}</div><div className={styles.premiumNote}><h4>那每種保險，一年要繳多少？</h4><p>{detail.quoteNote}</p><p>請逐項要求「商品／計畫、保障額度、年繳保費、主約成本、續期費率、繳費及保障期間」。沒有這些條件，就無法給出可靠的逐險種價格；表內保額也不能直接換算成保費。你可以先寫下全年可負擔預算，我們再一起取捨。</p><a href={insuranceEmailHref(stage.age)}>把這個階段的條件帶給 Max，一項一項核對 →</a></div></section>
+          <section id={`${stage.id}--next`} className={styles.articleSection} aria-labelledby={`${stage.id}-next-title`}><p className={styles.sectionNumber}>04 / 先做哪幾件事</p><h3 id={`${stage.id}-next-title`}>不用今天做完，先照這個順序整理。</h3><ol className={styles.priorities}>{detail.priorities.map(p => <li key={p}>{p}</li>)}</ol><div className={styles.reminder}><span>Max 多問一句</span><p>{stage.reminder}</p><strong>{stage.question}</strong></div><div className={styles.cardActions}><a className={styles.primary} href={insuranceEmailHref(stage.age)}><Mail size={18} aria-hidden="true" />跟 Max 聊 {stage.age}</a><Link className={styles.secondary} href={`/museum/finance_insurance/${stage.articleId}`} prefetch={false}><BookOpen size={18} aria-hidden="true" />前往這個年齡的專文</Link></div><p className={styles.articleNote}>Museum 專文目前保留標題與本頁連結，完整文章將由 Max 逐篇撰寫。</p></section>
+          <aside className={styles.readingNote}><strong>這份筆記怎麼使用</strong><p>以六個年齡參考頁的主題與保額架構重新編寫，補上契約差異與計算示例。年齡不能決定個別投保結果，醫療與健康問題請向專業人員確認；調整舊保單前，先確認新舊保障如何銜接。</p><a href={source} target="_blank" rel="noopener noreferrer">查看這個年齡的原參考頁 ↗</a></aside>
+        </article> };
+      })} />
+    </section>
+    <section className={styles.contact} id="talk" aria-labelledby="talk-title"><div><p className={styles.eyebrow}>不用把問題整理得很漂亮</p><h2 id="talk-title">「Max，我有個問題……」<br />就從這一句開始。</h2><p>替自己看看、替家人問問，或只是對某個名詞有點困惑，都可以。先聊你在意的事，不用先做購買決定。</p></div><div className={styles.contactOptions}><a href={insuranceEmailHref()} className={styles.contactLink}><Mail size={24} aria-hidden="true" /><div><strong>寫封信給 Max</strong><span>{INSURANCE_CONTACT_EMAIL}</span><small>開啟 Email，寫下你想聊的事。</small></div></a><a href={INSURANCE_INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className={styles.contactLink}><Camera size={24} aria-hidden="true" /><div><strong>在 IG 找 Max</strong><span>@maxupport</span><small>開啟個人頁後，點「訊息」。</small></div></a><p className={styles.contactNote}><MessageCircle size={16} aria-hidden="true" />先說問題就好，證件、病歷或完整保單不用急著傳。</p></div></section>
+    <section className={styles.moreMax}><Compass size={30} aria-hidden="true" /><div><p className={styles.eyebrow}>保險以外，也有很多生活</p><h2>你認識的 Max，可以不只這一面。</h2><p>工作裡的思考、創作裡的嘗試，還有一些走過的路，都放在我的博物館裡。歡迎來逛逛。</p></div><Link href="/" prefetch={false} className={styles.secondary}>認識更多面向的 Max ↗</Link></section>
+    <footer className={styles.footer}><div><span>MAXUPPORT / MAX&apos;S MUSEUM</span><span>內容更新：2026.12.09</span></div><details><summary>資料來源與金額閱讀方式</summary><p>各年齡保額參考來自錠嵂系列；本頁重新組織文字，不沿用其品牌素材。保額為討論起點，並非商品報價、法定標準或個人建議。計算示例中的成本皆為假設，不冒用為醫院或照護機構收費。</p><ul>{insuranceLifeStages.map(stage => <li key={stage.id}><a href={`https://www.lawbroker.com.tw/insurance/recommend/${stage.id}`} target="_blank" rel="noopener noreferrer">錠嵂 {stage.age}保障規劃</a></li>)}{insuranceReadingSources.map(source => <li key={source.url}><a href={source.url} target="_blank" rel="noopener noreferrer">{source.label}</a></li>)}</ul></details><a href="#life-stages">回到年齡頁籤 ↑</a></footer>
+  </div></div>;
 }
