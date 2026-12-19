@@ -10,7 +10,7 @@
 - [Financial & Insurance Issues](https://maxupport.com/museum/finance_insurance): 金融保險議題分析。包含投資、保險與財務會計個案洞察。
 - [Sound Exploration](https://maxupport.com/museum/sound): 聲音探尋。人聲優化與青春之歌計畫。
 - [Creation Lab](https://maxupport.com/museum/creation_lab): 創作 Lab。包含小說連載、音樂與跨界實驗。
-- [Cross-gen Communication](https://maxupport.com/museum/communication): 跨世代溝通。Maxupport 生涯擺渡與團隊增員。
+- [人生擺渡](https://museum-of-max.vercel.app/museum/communication): Maxupport 人生擺渡與街頭演出探索。
 
 ## Featured Works & Serials
 

@@ -3,7 +3,7 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { Key, BarChart3, LogOut, Plus, Trash2, Shield, Eye, RefreshCw, CheckSquare, Square, Briefcase, TrendingUp, Edit3, X, Upload, Mail, Send, Music, Sparkles, BookOpen, Bot, Users, Globe, Cpu, Radio, Activity, Compass, Smartphone, Monitor, Download, ShieldCheck, ShieldAlert } from 'lucide-react';
-import { EXHIBIT_MAP, ALL_EXHIBIT_KEYS, PASSCODE_PERM_KEYS } from '@/lib/constants';
+import { EXHIBITS, EXHIBIT_MAP, ALL_EXHIBIT_KEYS, PASSCODE_PERM_KEYS } from '@/lib/constants';
 import NewsletterSettingsPanel from '@/components/NewsletterSettingsPanel';
 import { articlePublicationLabel, type ArticlePublicationTiming } from '@/lib/article-publication-display';
 
@@ -5368,8 +5368,9 @@ export default function AdminDashboardPage() {
                       )}
                       {wExhibitId === 'communication' && (
                         <>
-                          <option value="Maxupport 人生擺渡">Maxupport 人生擺渡</option>
-                          <option value="團隊增員">團隊增員</option>
+                          {EXHIBITS.communication.subcategories.map(category => (
+                            <option key={category} value={category}>{category}</option>
+                          ))}
                         </>
                       )}
                     </select>
