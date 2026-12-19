@@ -14,6 +14,8 @@ export interface ExhibitConfig {
   isTimeline?: boolean;
 }
 
+export const BUSKING_CATEGORY = '街頭演出探索';
+
 export const EXHIBITS: Record<string, ExhibitConfig> = {
   vc: {
     id: 'vc',
@@ -66,8 +68,8 @@ export const EXHIBITS: Record<string, ExhibitConfig> = {
     title: '人生擺渡',
     subtitle: 'Career Re-Evaluation',
     color: 'var(--theme-corp, #6366f1)',
-    desc: 'Maxupport 人生擺渡 / 團隊增員計畫',
-    subcategories: ['Maxupport 人生擺渡', '團隊增員'],
+    desc: `Maxupport 人生擺渡 / ${BUSKING_CATEGORY}`,
+    subcategories: ['Maxupport 人生擺渡', BUSKING_CATEGORY],
     hasBlog: true,
   },
 };

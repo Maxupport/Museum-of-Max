@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { ArrowLeft, Search, Calendar, Briefcase, ChevronRight, ChevronDown, BookOpen, TrendingUp, Building, ExternalLink, Sparkles, Mail, Building2, X, ArrowUpDown, LayoutGrid, List } from 'lucide-react';
 import { use, useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
-import { EXHIBITS, YOUTH_SONGS_YOUTUBE_CHANNEL } from '@/lib/constants';
+import { BUSKING_CATEGORY, EXHIBITS, YOUTH_SONGS_YOUTUBE_CHANNEL } from '@/lib/constants';
 import { getYouTubeEmbedUrl } from '@/utils/youtube';
 
 const YoutubeIcon = ({ size = 20, style }: { size?: number; style?: React.CSSProperties }) => (
@@ -348,6 +348,11 @@ export default function ExhibitDetail({ params }: { params: Promise<{ exhibitId:
     );
   }
 
+  const guideTitle = '雙北街頭藝人場地申請索引';
+  const guideDescription = '查詢臺北市與新北市的精選街頭演出場地、申請方式與官方登記入口。';
+  const showBuskingGuide = exhibitId === 'communication' && activeSubCategory === BUSKING_CATEGORY
+    && (guideTitle + guideDescription).includes(searchKeyword.trim().replaceAll('台', '臺'));
+
   const filteredWritingsItems = writingsItems.filter(item => {
     if (!searchKeyword) return true;
     const kw = searchKeyword.toLowerCase();
@@ -673,6 +678,17 @@ export default function ExhibitDetail({ params }: { params: Promise<{ exhibitId:
           </div>
         )}
       </div>
+
+      {showBuskingGuide && (
+        <section className="glass-panel" style={{ padding: 'clamp(1.4rem, 4vw, 2.8rem)', marginBlock: '2rem', borderLeft: '2px solid #91bcb5' }}>
+          <h2 style={{ fontFamily: 'var(--font-noto-serif), serif' }}>{guideTitle}</h2>
+          <p style={{ color: 'var(--text-secondary)', marginBlock: '0.8rem 1.5rem' }}>{guideDescription}</p>
+          <a className="museum-btn" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}
+            href="https://maxupport-busking-guide.maxupport.chatgpt.site/">
+            開啟場地索引 <ExternalLink size={15} aria-hidden="true" />
+          </a>
+        </section>
+      )}
 
       {/* 展區內容區域 */}
       {exhibitId === 'vc' ? (
@@ -1960,7 +1976,7 @@ export default function ExhibitDetail({ params }: { params: Promise<{ exhibitId:
               </div>
             ) : writingsLoading ? (
               <div style={{ textAlign: 'center', padding: '4rem', color: 'var(--text-secondary)' }}>載入文章創作中...</div>
-            ) : filteredWritingsItems.length === 0 ? (
+            ) : showBuskingGuide && filteredWritingsItems.length === 0 ? null : filteredWritingsItems.length === 0 ? (
               <div className="vc-showcase-container">
                 <div style={{ margin: 'auto 0', textAlign: 'center', padding: '5rem 2rem', color: 'var(--text-secondary)', border: '1px dashed rgba(255,255,255,0.1)', borderRadius: '4px' }}>
                   <p style={{ letterSpacing: '1px' }}>目前【{activeSubCategory === 'FB文章備份' ? '社群隨筆' : (activeSubCategory || exhibit.title)}】尚無文章。</p>
