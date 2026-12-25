@@ -25,6 +25,18 @@ beforeEach(() => {
 afterEach(()=>{vi.restoreAllMocks();vi.unstubAllEnvs();vi.useRealTimers();});
 
 describe('訂閱 worker：時間預算、租約及安全診斷',()=>{
+  it('資料庫冷啟動超過兩秒仍可取得租約，整輪45秒預算不延後',async()=>{
+    const started=Date.now();
+    mock.db.$transaction.mockImplementationOnce(async(fn,options)=>{
+      const connectionReadyAfter=3500;
+      if((options?.maxWait??2000)<connectionReadyAfter)throw Object.assign(new Error('Unable to start a transaction'),{code:'P2028'});
+      vi.setSystemTime(started+connectionReadyAfter);
+      return fn(mock.db);
+    });
+    expect((await runNewsletterWorker('cold-start')).status).toBe(200);
+    expect(mock.queue).toHaveBeenCalledWith(80,{deadlineAt:started+45000,requestId:'cold-start'});
+    expect(mock.records.get(leaseKey)).toBe('');
+  });
   it('相容舊固定內容簽章，回傳追蹤編號，拒絕未授權請求',async()=>{
     expect((await POST(new NextRequest('https://museum.test/api/internal/newsletter-worker',{method:'POST',body:'{}'}))).status).toBe(401);
     const timestamp=String(Date.now()/1000),signature=createHmac('sha256',process.env.GOOGLE_NEWSLETTER_SECRET!).update(`museum-newsletter-worker-v1\n${timestamp}\n{}`).digest('hex');
