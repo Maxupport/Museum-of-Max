@@ -36,7 +36,7 @@ export async function runNewsletterWorker(requestId: string, continuation = fals
       leaseValue = JSON.stringify({ requestId, expiresAt: Date.now() + 120000 });
       await tx.siteSetting.upsert({ where: { key: LEASE }, create: { key: LEASE, value: leaseValue }, update: { value: leaseValue } });
       return true;
-    }, { timeout: 15000 });
+    }, { maxWait: 15000, timeout: 15000 });
     if (!acquired) {
       logNewsletterWorker({ requestId, stage, outcome: 'busy', elapsedMs: Date.now() - started });
       result = { status: 200, body: { ok: true, skipped: 'busy', requestId } };
